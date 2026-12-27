@@ -1,0 +1,49 @@
+name: Drive images
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish: { type: boolean, default: false, description: "Put the images under Releases when they work" }
+  schedule: [{ cron: "17 3 2 * *" }]  # every month, so a new drive starts with new packages
+concurrency: { group: images, cancel-in-progress: true }
+permissions:
+  contents: write
+jobs:
+  make:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: pc, file: voidcloud-pc, computer: ubuntu-24.04 }
+          - { kind: pi, file: voidcloud-raspberry-pi, computer: ubuntu-24.04-arm }
+          - { kind: mycloud, file: voidcloud-mycloud-gen1, computer: ubuntu-24.04 }
+    runs-on: ${{ matrix.computer }}
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc; sudo apt-get update -q; sudo apt-get install -qy debootstrap debian-archive-keyring dosfstools qemu-system-x86 ovmf systemd-container > /dev/null
+      - name: Make it
+        run: |
+          curl -fsI https://raw.githubusercontent.com/VoidCloud-uk/VoidCloud/release/release.json > /dev/null || { git clone -q --depth 1 https://github.com/VoidCloud-uk/VoidCloud src; echo "VOIDCLOUD_TREE=$PWD/src/server" >> "$GITHUB_ENV"; echo "::warning::There is no published VoidCloud yet, so this uses its newest code"; }
+      - run: sudo --preserve-env=VOIDCLOUD_TREE sh make.sh ${{ matrix.kind }}
+      - name: Start it
+        run: sudo python3 try.py ${{ matrix.kind }} out/${{ matrix.file }}.img
+      - run: sudo xz -T0 -6 out/*.img && cd out && sha256sum *.xz | sudo tee ${{ matrix.file }}.sha256
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.kind }}", path: out, compression-level: 0, retention-days: 3 }
+  publish:
+    needs: make
+    if: github.event_name == 'schedule' || inputs.publish
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v5
+        with: { path: out, merge-multiple: true }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          v=$(curl -fsS https://raw.githubusercontent.com/VoidCloud-uk/VoidCloud/release/release.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')
+          cat out/*.sha256 > out/SHA256SUMS; rm out/*.sha256; tag="images-$(date +%Y-%m-%d)-${{ github.run_number }}"
+          gh release create "$tag" out/* --repo "$GITHUB_REPOSITORY" --title "VoidCloud $v, ready to start" --notes "Which file: voidcloud-pc for ordinary computers, voidcloud-raspberry-pi for a Raspberry Pi 3, 4 or 5, voidcloud-mycloud-gen1 for a first-generation WD My Cloud. How to use it is on the front page of this project."

@@ -1,0 +1,10 @@
+[Unit]
+Description=VoidCloud, a way in for a forgotten password
+After=voidcloud.service voidcloud-first.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /opt/voidcloud-first/key.sh
+
+[Install]
+WantedBy=multi-user.target

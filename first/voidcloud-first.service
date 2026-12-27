@@ -1,0 +1,14 @@
+[Unit]
+Description=VoidCloud, first start
+After=network-online.target local-fs.target
+Wants=network-online.target
+ConditionPathExists=/opt/voidcloud-first/new/install.sh
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /opt/voidcloud-first/start.sh
+StandardOutput=journal+console
+TimeoutStartSec=30min
+
+[Install]
+WantedBy=multi-user.target

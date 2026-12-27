@@ -35,7 +35,7 @@ jobs:
         run: |
           sudo python3 -u try.py ${{ matrix.kind }} out/${{ matrix.file }}.img > log 2>&1 && cat log || { tail -c 60000 log; echo "::error::$(tail -40 log | cut -c1-300 | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
       - run: sudo xz -T0 -6 out/*.img && cd out && sha256sum *.xz | sudo tee ${{ matrix.file }}.sha256
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with: { name: "${{ matrix.kind }}", path: out, compression-level: 0, retention-days: 3 }
   publish:
     needs: make

@@ -42,3 +42,7 @@ GitHub starts the PC image after every change, both the old way (BIOS) and the n
 | `mac/` | The older way for a My Cloud, from a Mac. It writes one exact drive, set at the top of `flash.py` |
 
 The PC image is Debian 13, the one for the Pi is Raspberry Pi OS Lite. The system for the My Cloud is [release v0.1 of sq6emm/wdmycloud-gen1-debian](https://github.com/sq6emm/wdmycloud-gen1-debian/releases/tag/v0.1). `mac/bin/` has programs from [e2fsprogs](https://e2fsprogs.sourceforge.net) 1.47.4, under the GPL version 2.
+
+## Licence
+
+[MIT](LICENSE), for everything here except `e2fsck`, `debugfs` and `mke2fs` in `mac/bin/`, which are from e2fsprogs and stay under the GPL version 2. The systems inside the images keep their own licences.

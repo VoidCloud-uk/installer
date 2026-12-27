@@ -34,7 +34,7 @@ def pi():
     """Its own kernel needs a real Raspberry Pi. Everything after the kernel is started here."""
     with tempfile.TemporaryDirectory(dir=".") as t:
         disk = t + "/disk.img"; sh(f"cp --sparse=always {image} {disk}"); loop = sh(f"losetup -Pf --show {disk}").stdout.strip(); root = t + "/root"; os.mkdir(root); sh("udevadm settle"); r = sh(f"mount {loop}p2 {root}"); print(r.stderr)
-        assert os.path.exists(root + "/opt/voidcloud-first/new/install.sh"); boot = sh(f"mount {loop}p1 {root}/boot/firmware; ls {root}/boot/firmware").stdout; assert "kernel8.img" in boot and "config.txt" in boot, boot
+        assert os.path.exists(root + "/opt/voidcloud-first/new/install.sh") or sh(f"umount -R {root}") and 0, "VoidCloud is not on it"; boot = sh(f"mount {loop}p1 {root}/boot/firmware; ls {root}/boot/firmware").stdout; assert "kernel8.img" in boot and "config.txt" in boot, boot
         out = open(t + "/screen", "wb"); p = subprocess.Popen(["systemd-nspawn", "-q", "-D", root, "--boot", "--machine", "trypi", "--private-users=no", "--capability=all", "--system-call-filter=@known"], stdin=subprocess.DEVNULL, stdout=out, stderr=out)
         try: owner("http://127.0.0.1", 420, 0, lambda: open(t + "/screen", errors="replace").read() + sh(f"journalctl -D {root}/var/log/journal -u voidcloud-first -n 80 --no-pager").stdout)
         finally: sh("machinectl terminate trypi"); p.send_signal(signal.SIGTERM); time.sleep(4); p.poll() is None and p.kill(); sh(f"umount -R {root}; losetup -d {loop}")

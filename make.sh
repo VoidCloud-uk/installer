@@ -17,7 +17,7 @@ voidcloud() {  # the newest signed version goes along, and is put in place at th
 	mkdir -p "$W/v" "$R/opt/voidcloud-first/new"
 	if [ -n "${VOIDCLOUD_TREE:-}" ]; then cp -R "$VOIDCLOUD_TREE/." "$R/opt/voidcloud-first/new/"  # a server folder, to try things
 	else
-		get https://codeload.github.com/VoidCloud-uk/VoidCloud/tar.gz/refs/heads/release "$W/all"; tar -xzf "$W/all" -C "$W/v" --strip-components=1
+		get https://codeload.github.com/VoidCloud-uk/VoidCloud/tar.gz/refs/tags/release "$W/all"; tar -xzf "$W/all" -C "$W/v" --strip-components=1
 		ssh-keygen -Y verify -f "$HERE/release.pub" -I voidcloud -n voidcloud-update -s "$W/v/voidcloud.sig" < "$W/v/voidcloud.tar.gz"
 		tar -xzf "$W/v/voidcloud.tar.gz" -C "$R/opt/voidcloud-first/new" --no-same-owner
 	fi
